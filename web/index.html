@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaTech AI Customer Support Assistant (RAG)</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">N</div>
+        <div>
+          <h1>NovaTech Support Assistant</h1>
+          <p class="subtitle">RAG Chatbot &bull; Retrieval Confidence &bull; Human Escalation &bull; Feedback</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Support workspace">
+        <button class="tab-btn active" id="tab-button-chat" role="tab" aria-selected="true" aria-controls="tab-chat" data-tab="chat">Customer Chat</button>
+        <button class="tab-btn" id="tab-button-escalations" role="tab" aria-selected="false" tabindex="-1" aria-controls="tab-escalations" data-tab="escalations">
+          Human Escalations <span id="open-esc-badge" class="pill-count hidden">0</span>
+        </button>
+        <button class="tab-btn" id="tab-button-knowledge" role="tab" aria-selected="false" tabindex="-1" aria-controls="tab-knowledge" data-tab="knowledge">Knowledge Base &amp; Learn</button>
+        <button class="tab-btn" id="tab-button-analytics" role="tab" aria-selected="false" tabindex="-1" aria-controls="tab-analytics" data-tab="analytics">Feedback &amp; Analytics</button>
+      </nav>
+
+      <div class="status-meta">
+        <span id="provider-pill" class="meta-pill">Mode: loading...</span>
+        <span id="kb-pill" class="meta-pill">KB: -- chunks</span>
+      </div>
+    </header>
+
+    <!-- TAB 1: CUSTOMER CHAT -->
+    <main id="tab-chat" class="tab-panel active chat-layout" role="tabpanel" aria-labelledby="tab-button-chat">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h2>Conversations</h2>
+          <button id="new-chat-btn" class="btn btn-primary btn-sm">+ New Chat</button>
+        </div>
+        <div id="conversation-list" class="conversation-list"></div>
+
+        <div class="sample-prompts">
+          <h3>Try Sample Questions</h3>
+          <button class="prompt-chip" data-prompt="What does a solid purple LED on my NovaHub Pro mean?">LED solid purple meaning</button>
+          <button class="prompt-chip" data-prompt="What is your refund policy for annual subscriptions?">Annual refund policy</button>
+          <button class="prompt-chip" data-prompt="How do I factory reset my NovaHub Pro?">Factory reset steps</button>
+          <button class="prompt-chip" data-prompt="What are the API rate limits for Pro vs Team plans?">API rate limits</button>
+          <button class="prompt-chip warning" data-prompt="Does NovaTech support Apple Vision Pro native Matter bridges in Antarctica?">Out-of-scope (triggers fallback)</button>
+          <button class="prompt-chip danger" data-prompt="I think I was double charged on my invoice, please connect me to a human agent.">Billing dispute / Human handoff</button>
+        </div>
+      </aside>
+
+      <section class="chat-main">
+        <div class="chat-header">
+          <div>
+            <h2 id="active-chat-title">New Support Chat</h2>
+            <span id="active-chat-status" class="status-tag">active</span>
+          </div>
+          <div class="chat-actions">
+            <button id="manual-escalate-btn" class="btn btn-outline btn-sm" title="Send this conversation to a human support specialist">
+              Escalate to Human
+            </button>
+          </div>
+        </div>
+
+        <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+
+        <form id="chat-form" class="chat-composer">
+          <textarea
+            id="chat-input"
+            rows="2"
+            placeholder="Ask a question about NovaHub Pro, NovaApp, billing, shipping, or APIs... (Follow-up questions use conversation history)"
+          ></textarea>
+          <button id="send-btn" type="submit" class="btn btn-primary">Send</button>
+        </form>
+      </section>
+
+    </main>
+
+    <!-- TAB 2: HUMAN ESCALATIONS -->
+    <main id="tab-escalations" class="tab-panel single-panel" role="tabpanel" aria-labelledby="tab-button-escalations">
+      <div class="panel-header">
+        <div>
+          <h2>Human Escalation Queue</h2>
+          <p class="muted">Unanswered low-confidence questions, sensitive issues, or manual handoffs are routed here with full context.</p>
+        </div>
+        <button id="refresh-escalations-btn" class="btn btn-outline btn-sm">Refresh</button>
+      </div>
+      <div id="escalations-list" class="cards-grid"></div>
+    </main>
+
+    <!-- TAB 3: KNOWLEDGE BASE & LEARN -->
+    <main id="tab-knowledge" class="tab-panel single-panel" role="tabpanel" aria-labelledby="tab-button-knowledge">
+      <div class="learn-grid">
+        <section class="card">
+          <h2>Learn: 4 Pillars of Reliable Support RAG</h2>
+          <div class="concept-list">
+            <div class="concept-item">
+              <h3>1. Retrieval Confidence</h3>
+              <p>Measures whether retrieved chunks truly match the question using weighted TF-IDF cosine similarity, Okapi BM25 exact-term ranking, query-term coverage, and score separation. High confidence (&ge; 52%) answers directly; medium (28%&ndash;51%) clarifies; low (&lt; 28%) refuses to guess.</p>
+            </div>
+            <div class="concept-item">
+              <h3>2. Fallback Responses &amp; Escalation</h3>
+              <p>Instead of hallucinating policies or troubleshooting steps when documentation is missing, the assistant gives an honest fallback response and automatically opens a Human Escalation ticket with full transcript and diagnostics.</p>
+            </div>
+            <div class="concept-item">
+              <h3>3. Conversation History</h3>
+              <p>Short follow-ups like <em>"How long does it take?"</em> or <em>"What about the reset?"</em> carry pronouns. The assistant contextualizes queries from recent user turns and preserves full multi-turn memory in SQLite.</p>
+            </div>
+            <div class="concept-item">
+              <h3>4. User Feedback Loop</h3>
+              <p>Thumbs Up / Down ratings with structured reasons (<em>Inaccurate</em>, <em>Incomplete</em>, <em>Outdated</em>) pinpoint documentation gaps so teams can add missing docs and immediately re-index.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Live Retrieval &amp; Confidence Sandbox</h2>
+          <p class="muted">Test any question against the RAG index without creating a chat session.</p>
+          <form id="sandbox-form" class="inline-form">
+            <input id="sandbox-query" type="text" placeholder="e.g. How many Zigbee devices can NovaHub Pro connect?" required />
+            <button type="submit" class="btn btn-primary">Test Retrieval</button>
+          </form>
+          <div id="sandbox-result" class="sandbox-result"></div>
+        </section>
+
+        <section class="card">
+          <h2>Add Documentation &amp; Re-Index</h2>
+          <p class="muted">Fix a knowledge gap by adding a new FAQ, manual section, or support doc.</p>
+          <form id="add-doc-form" class="stack-form">
+            <div class="form-row">
+              <label>
+                Category
+                <select id="doc-category">
+                  <option value="faqs">FAQ</option>
+                  <option value="manuals">Product Manual</option>
+                  <option value="support_docs">Support Doc</option>
+                </select>
+              </label>
+              <label>
+                Filename
+                <input id="doc-filename" type="text" placeholder="e.g. battery_replacement.md" required />
+              </label>
+            </div>
+            <label>
+              Markdown Content
+              <textarea id="doc-content" rows="5" placeholder="# Document Title&#10;&#10;## Section Heading&#10;Write clear support documentation here..." required></textarea>
+            </label>
+            <button type="submit" class="btn btn-primary">Save &amp; Re-Index Knowledge Base</button>
+            <div id="add-doc-status" class="muted"></div>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Indexed Knowledge Base Documents</h2>
+          <div id="kb-docs-list" class="kb-docs-list"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- TAB 4: FEEDBACK & ANALYTICS -->
+    <main id="tab-analytics" class="tab-panel single-panel" role="tabpanel" aria-labelledby="tab-button-analytics">
+      <div class="panel-header">
+        <div>
+          <h2>Feedback &amp; Confidence Analytics</h2>
+          <p class="muted">Track answer quality, confidence distribution, and customer feedback to spot missing documentation.</p>
+        </div>
+        <button id="refresh-analytics-btn" class="btn btn-outline btn-sm">Refresh</button>
+      </div>
+      <div id="analytics-kpis" class="kpi-grid"></div>
+      <section class="card" style="margin-top: 16px;">
+        <h3>Downvoted Answers (Knowledge Gaps to Review)</h3>
+        <div id="negative-feedback-list" class="stack-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Feedback Reason Modal -->
+  <div id="feedback-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>What could be improved?</h3>
+      <p class="muted">Your feedback helps improve our support documentation and retrieval confidence.</p>
+      <label>
+        Reason
+        <select id="fb-reason">
+          <option value="Incomplete answer">Incomplete answer</option>
+          <option value="Did not match my question">Did not match my question</option>
+          <option value="Inaccurate or outdated">Inaccurate or outdated</option>
+          <option value="Should have escalated sooner">Should have escalated sooner</option>
+        </select>
+      </label>
+      <label>
+        Additional details (optional)
+        <textarea id="fb-comment" rows="3" placeholder="Tell us what was missing..."></textarea>
+      </label>
+      <div class="modal-actions">
+        <button id="fb-cancel" class="btn btn-outline">Cancel</button>
+        <button id="fb-submit" class="btn btn-primary">Submit Feedback</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
